@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Kraken AArch64 Fletcher-255 byte step frontier: ADD/UDIV/MSUB chain with W7=255 is exact mod-255 checksum update, recoverable, fixed iff a=0 and d in {0,255}",
+  "claim": "For every Kraken AArch64 machine state, program range and continuations, with W0=a, W1=b, W2=d, W7=m where m=255 as a BitVec 32, a.toNat<255, b.toNat<255 and d.toNat<=255, let u=a+d, x=u%m, v=b+x and y=v%m. The six-instruction chain ADD W3,W0,W2; UDIV W4,W3,W7; MSUB W3,W4,W7,W3; ADD W5,W1,W3; UDIV W6,W5,W7; MSUB W5,W6,W7,W5 ends in exactly the state with W3=x, W4=u/m, W5=y and W6=v/m, all other fields including status flags unchanged. The second accumulator has the closed form y.toNat=(b.toNat+a.toNat+d.toNat)%255. For fixed d the step is recoverable on the stated range: any a2,b2 below 255 with (a2+d)%m=x and (b2+(a2+d)%m)%m=y force a2=a and b2=b. It is fixed, x=a and y=b, iff a=0 and d=0 or d=m, so the byte 255 acts exactly as zero. The statement uses only pinned declarations and let-bound abbreviations, with no self definitions and no match.",
+  "novelty": "Exact frontier for one Fletcher checksum byte step modulo 255 as an AArch64 cross-instruction chain: with the modulus preset in W7, ADD/UDIV/MSUB performs each modular reduction and the second accumulator consumes the first reduced sum. The classification includes both quotient registers, the closed form b+a+d mod 255, recoverability of the previous checksum state for a fixed byte, and the sharp fixed-point dichotomy a=0 with d=0 or d=255. Dedup 2026-12-26: slug and theorem absent locally and from the research-branch tree, local bricks index has zero Fletcher hits, and GitHub PR search in MuncleUscles/verified-ethereum returned 0 for the slug, theorem name, Fletcher checksum and Fletcher-16.",
+  "prior_art": [
+    {
+      "reference": "verified-ethereum PR 5495 (closed, unmerged), Kraken AArch64 Adler-32 byte step exact frontier: MOVZ/ADD/UDIV/MSUB mod-65521 reduction, recoverability",
+      "relationship": "Closest mechanism: Adler-32 modulo 65521 with the same ADD/UDIV/MSUB reduction idiom. This candidate is the distinct Fletcher modulo-255 two-accumulator step on byte inputs with the modulus preset in W7, quotient registers for both reductions and the additional fixed-point classification where d=255 aliases d=0; Adler's modulus and range do not state that byte alias."
+    },
+    {
+      "reference": "verified-ethereum PR 5650 (open), Kraken AArch64 Luhn doubling exact frontier: branchless threshold-bit correction, digit permutation, fixed points 0 and 9",
+      "relationship": "Checksum-adjacent digit map. Luhn doubling is a permutation of one decimal digit; this chain updates two checksum accumulators modulo 255 from a byte, proves state recoverability for fixed input byte, and classifies fixed checksum states."
+    },
+    {
+      "reference": "verified-ethereum PR 5239 (merged), Kraken AArch64 Simon128 round exact frontier: EXTR/AND/EOR/EOR/EOR Feistel round",
+      "relationship": "Cross-instruction AArch64 round bijection using rotations and xor. This candidate uses no EXTR/AND/EOR Feistel structure; it is an arithmetic MOVZ/ADD/UDIV/MSUB modular checksum transition with range, quotient and fixed-point frontiers."
+    },
+    {
+      "reference": "verified-ethereum PR 5666 (open), Kraken AArch64 Speck128 round exact frontier: EXTR/ADD/EOR ARX round bijection",
+      "relationship": "Open ARX cipher round. Speck rotates and xors a round key; this Fletcher step divides by the preset modulus 255 twice, stores both quotients, and characterizes recoverability and the d=255 zero alias, none of which is a Speck round statement."
+    },
+    {
+      "reference": "verified-ethereum PR 5389 (merged, credited), Kraken AArch64 shifted-add times-15 frontier: ADD_s chain is exact 15x, injective, sharp no-wrap bound",
+      "relationship": "Same-account credited AArch64 ADD chain. That result is constant multiplication by shifted adds at W64; this candidate is a W32 six-instruction checksum update with UDIV and MSUB against a preset modulus register, modular outputs, and a fixed-state iff."
+    }
+  ],
+  "research_direction": "Kraken AArch64 checksum byte-step chains: exact modular accumulator update, recoverability and fixed-point frontier",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built 2026-12-26 as a local verified-ethereum reserve after the putRun and claim-key merit rejections. PR 5694 was verification-stopped on canonical theorem+definitions size over 32768 bytes with no merit judgement; on 2026-12-27 the statement was compressed with let-bound m=255, u=a+d, x=u%m, v=b+x, y=v%m, the MOVZ layer replaced by the premise W7=m, and secondary conjuncts dropped, keeping the chain equation, closed form, recoverability and fixed-point iff. Online MuncleUscles/verified-ethereum main .open-math/open.json and open-policy.json checked 2026-12-26 and byte-identical to local copies: policy version 7, leanVM pin ce9d18fe2679781bd3e575182234dc4372b176ea, Kraken pin 6930e39c710ac5e5307612e985f97520858023ab, noSelfDefsInStatement enforced. Sole import Kraken.AArch64.Semantics, inside the pinned Kraken root graph. Dedup rerun 2026-12-26 against local submissions, research-branch tree, local bricks index and authenticated GitHub PR search."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/kraken-aarch64-fletcher255-byte-step-frontier.json",
+    "reproduce": "Lean 4.36.0. Bundle imports only Kraken.AArch64.Semantics; artifact source has no import lines, no sorry/native_decide/bv_decide, statement has no self definitions or match, only let abbreviations. Local validation: tools/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean --trust=0 on proofs/kraken-aarch64-fletcher255-byte-step-frontier-replica.lean (pinned ADD_s/UDIV/MSUB shapes copied, dmem/Effects stubbed), exit 0, axioms propext, Classical.choice and Quot.sound. Statement text 1582 bytes; local pp.all rendering 14316 bytes versus 52933 for the verification-stopped version, so hosted canonical size must still be confirmed by preflight. Theorem Contribution.fletcher255_byte_step_frontier."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69d3f440CA63A7fbf33dE925b9eF38C442329F12",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Authored the Kraken AArch64 Fletcher-255 byte-step frontier proof and submission record, including the six-instruction chain equation with preset modulus register, closed form, recoverability, fixed-point classification, let-compressed statement after the PR 5694 verification stop, replica validation, and 2026-12-26 dedup searches, with AI assistance."
+  },
+  "limitations": "Concrete registers W0-W7 at W32 and one byte step only, under W7=255, a.toNat<255, b.toNat<255 and d.toNat<=255: it does not materialize the modulus with MOVZ, and does not classify aliased registers, out-of-range accumulators, multi-byte Fletcher padding, check-byte generation, or Fletcher-32/64 word variants, and does not claim a compiler emits this sequence. Local compilation uses a replica because pinned oleans are unavailable locally; hosted preflight must confirm the Kraken.AArch64.Semantics import and that the let-compressed canonical statement is within the size limit after PR 5694 was verification-stopped for exceeding it. Rerun dedup and cap check immediately before any claim."
+}
